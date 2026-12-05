@@ -15,12 +15,14 @@ function readStorage<T>(key: string, fallback: T): T {
 }
 
 export function useWatchlistAndAlerts(assets: Asset[]) {
-  const [watchlist, setWatchlist] = useState<string[]>(() =>
-    readStorage<string[]>(WATCHLIST_KEY, ["btc", "eth"])
-  );
-  const [alerts, setAlerts] = useState<PriceAlert[]>(() =>
-    readStorage<PriceAlert[]>(ALERTS_KEY, [])
-  );
+  const [watchlist, setWatchlist] = useState<string[]>(() => {
+    const saved = readStorage<unknown>(WATCHLIST_KEY, ["btc", "eth"]);
+    return Array.isArray(saved) ? saved : ["btc", "eth"];
+  });
+  const [alerts, setAlerts] = useState<PriceAlert[]>(() => {
+    const saved = readStorage<unknown>(ALERTS_KEY, []);
+    return Array.isArray(saved) ? saved : [];
+  });
   const [notifications, setNotifications] = useState<string[]>([]);
 
   useEffect(() => {
@@ -32,34 +34,37 @@ export function useWatchlistAndAlerts(assets: Asset[]) {
   }, [alerts]);
 
   useEffect(() => {
-    if (assets.length === 0 || alerts.length === 0) return;
+  const list = assets ?? [];
+  const currentAlerts = alerts ?? [];
+  if (list.length === 0 || currentAlerts.length === 0) return;
 
-    const priceById = new Map(assets.map((a) => [a.id, a.price]));
-    const newlyTriggered: string[] = [];
+  const priceById = new Map(list.map((a) => [a.id, a.price]));
+  const newlyTriggered: string[] = [];
 
-    setAlerts((prevAlerts) =>
-      prevAlerts.map((alert) => {
-        const currentPrice = priceById.get(alert.assetId);
-        if (currentPrice === undefined) return alert;
+  setAlerts((prevAlerts) =>
+    (prevAlerts ?? []).map((alert) => {
+      const currentPrice = priceById.get(alert.assetId);
+      if (currentPrice === undefined) return alert;
 
-        if (evaluateAlert(alert, currentPrice)) {
-          const assetName =
-            assets.find((a) => a.id === alert.assetId)?.symbol ?? alert.assetId.toUpperCase();
-          newlyTriggered.push(
-            `Alerta ${assetName}: precio ${
-              alert.direction === "above" ? "superó" : "cayó por debajo de"
-            } $${alert.targetPrice} (actual: $${currentPrice})`
-          );
-          return { ...alert, triggered: true };
-        }
-        return alert;
-      })
-    );
+      if (evaluateAlert(alert, currentPrice)) {
+        const assetName =
+          list.find((a) => a.id === alert.assetId)?.symbol ??
+          alert.assetId.toUpperCase();
+        newlyTriggered.push(
+          `Alerta ${assetName}: precio ${
+            alert.direction === "above" ? "superó" : "cayó por debajo de"
+          } $${alert.targetPrice} (actual: $${currentPrice})`
+        );
+        return { ...alert, triggered: true };
+      }
+      return alert;
+    })
+  );
 
-    if (newlyTriggered.length > 0) {
-      setNotifications((prev) => [...newlyTriggered, ...prev].slice(0, 5));
-    }
-  }, [assets, alerts.length]);
+  if (newlyTriggered.length > 0) {
+    setNotifications((prev) => [...newlyTriggered, ...(prev ?? [])].slice(0, 5));
+  }
+}, [assets, alerts]);
 
   const toggleWatchlist = (assetId: string) => {
     setWatchlist((prev) =>

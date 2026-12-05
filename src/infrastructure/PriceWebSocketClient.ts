@@ -31,12 +31,18 @@ export class PriceWebSocketClient {
         }
 
         if (this.socket) {
-            this.socket.onopen = null;
-            this.socket.onclose = null;
-            this.socket.onmessage = null;
-            this.socket.onerror = null;
-            this.socket.close();
+            const currentSocket = this.socket;
             this.socket = null;
+            currentSocket.onopen = null;
+            currentSocket.onclose = null;
+            currentSocket.onmessage = null;
+            currentSocket.onerror = null;
+
+            if (currentSocket.readyState === WebSocket.OPEN) {
+                currentSocket.close();
+            } else if (currentSocket.readyState === WebSocket.CONNECTING) {
+                currentSocket.onopen = () => currentSocket.close();
+            }
         }
 
         this.emitStatus("closed");
