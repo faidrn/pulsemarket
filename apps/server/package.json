@@ -1,16 +1,19 @@
 {
   "name": "pulsemarket-server",
+  "private": true,
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "tsx src/server.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "tsx": "^4.19.0",
     "ws": "^8.23.1"
   },
   "devDependencies": {

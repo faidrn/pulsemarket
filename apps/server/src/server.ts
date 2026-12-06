@@ -107,7 +107,7 @@ setInterval(() => {
     }
 }, 1000);
 
-const PORT = 4000;
+const PORT = Number(process.env.PORT) || 4000;
 server.listen(PORT, () => {
     console.log(`PulseMarket server listening on http://localhost:${PORT}`);
 });
